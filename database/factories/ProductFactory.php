@@ -1,5 +1,4 @@
 <?php
-
 namespace Database\Factories;
 
 use App\Models\Product;
@@ -18,7 +17,11 @@ class ProductFactory extends Factory
     public function definition(): array
     {
         return [
-            //
+            'name'        => $this->faker->sentence(),
+            'brand'       => $this->faker->sentence(2),
+            'price'       => $this->faker->randomDigitNot(0) * 100,
+            'weight'      => $this->faker->randomDigitNot(0),
+            'description' => $this->faker->text(),
         ];
     }
 }
