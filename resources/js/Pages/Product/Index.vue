@@ -90,7 +90,7 @@ defineProps({
                                             <Link :href="route('products.edit', product.id)"
                                                 class="rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300">
                                                 Edit</Link>
-                                            <a href="#" class="font-medium text-red-600 hover:underline"
+                                            <a href="#" class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300"
                                                 @click.prevent="deleteRow(product.id)">Delete</a>
                                         </div>
                                     </td>
