@@ -1,5 +1,6 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
+import Pagination from '@/Components/Pagination.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
 
 const deleteRow = (id) => {
@@ -12,7 +13,7 @@ const deleteRow = (id) => {
 
 defineProps({
     products: {
-        type: Array,
+        type: Object,
         required: true
     }
 })
@@ -28,7 +29,7 @@ defineProps({
                 <div>
                     <h2 class="font-semibold text-xl text-gray-800 leading-tight">Manage Products</h2>
                     <p class="mt-1 text-sm text-gray-500">
-                        {{ products.length }} {{ products.length === 1 ? 'product' : 'products' }}
+                        {{ products.meta.total }} {{ products.meta.total === 1 ? 'product' : 'products' }}
                     </p>
                 </div>
                 <Link :href="route('products.create')"
@@ -46,10 +47,11 @@ defineProps({
         <div class="py-12">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
                 <div class="bg-white shadow-sm ring-1 ring-gray-200 sm:rounded-lg overflow-hidden">
-                    <div v-if="products.length" class="overflow-x-auto">
+                    <div v-if="products.data.length" class="overflow-x-auto">
                         <table class="min-w-full text-sm text-left text-gray-600">
                             <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 <tr>
+                                    <th scope="col" class="px-6 py-3" width="5">#</th>
                                     <th scope="col" class="px-6 py-3">Product</th>
                                     <th scope="col" class="px-6 py-3">Category</th>
                                     <th scope="col" class="px-6 py-3 text-right">Price</th>
@@ -60,8 +62,9 @@ defineProps({
                                 </tr>
                             </thead>
                             <tbody class="divide-y divide-gray-100">
-                                <tr v-for="product in products" :key="product.id"
+                                <tr v-for="(product, index) in products.data" :key="product.id"
                                     class="hover:bg-gray-50 transition-colors">
+                                    <th scope="row" class="px-6 py-4 "> {{ products.meta.from + index }}</th>
                                     <th scope="row" class="px-6 py-4 font-normal">
                                         <Link :href="route('products.show', product.id)"
                                             class="font-medium text-gray-900 hover:text-blue-700 focus:outline-none focus:underline">
@@ -112,22 +115,7 @@ defineProps({
                             New Product</Link>
                     </div>
 
-                    <nav v-if="products.length"
-                        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-gray-100 px-6 py-3"
-                        aria-label="Table navigation">
-                        <p class="text-sm text-gray-600">
-                            Showing <span class="font-semibold text-gray-900">1–{{ products.length }}</span>
-                            of <span class="font-semibold text-gray-900">{{ products.length }}</span>
-                        </p>
-                        <div class="inline-flex gap-2">
-                            <span
-                                class="rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-400 cursor-not-allowed"
-                                aria-disabled="true">Previous</span>
-                            <span
-                                class="rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-400 cursor-not-allowed"
-                                aria-disabled="true">Next</span>
-                        </div>
-                    </nav>
+                    <Pagination v-if="products.data.length" :meta="products.meta" />
                 </div>
             </div>
         </div>

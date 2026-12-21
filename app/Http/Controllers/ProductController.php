@@ -15,10 +15,16 @@ class ProductController extends Controller
      */
     public function index()
     {
-        $products = request()->user()->products()->with('category')->latest()->get();
+        $perPage = (int) request('per_page', 10);
+
+        if (! in_array($perPage, [5, 10, 25, 50], true)) {
+            $perPage = 10;
+        }
+
+        $products = request()->user()->products()->with('category')->latest()->paginate($perPage)->withQueryString();
 
         return inertia('Product/Index', [
-            'products' => ProductResource::collection($products)->resolve(),
+            'products' => ProductResource::collection($products),
         ]);
     }
 
