@@ -17,99 +17,108 @@ defineProps({
     <AuthenticatedLayout>
         <template #header>
             <div class="flex items-center justify-between">
-                <h2 class="font-semibold text-xl text-gray-800 leading-tight">Manage Products</h2>
+                <div>
+                    <h2 class="font-semibold text-xl text-gray-800 leading-tight">Manage Products</h2>
+                    <p class="mt-1 text-sm text-gray-500">
+                        {{ products.length }} {{ products.length === 1 ? 'product' : 'products' }}
+                    </p>
+                </div>
                 <Link :href="route('products.create')"
-                    class="px-3 py-2.5 text-sm font-medium text-center text-white bg-blue-700 rounded-md hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                    class="inline-flex items-center gap-1.5 px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                    <svg class="w-4 h-4" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20" fill="currentColor"
+                        aria-hidden="true">
+                        <path
+                            d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
+                    </svg>
                     New Product</Link>
             </div>
         </template>
 
         <div class="py-12">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
-                <div class="bg-white overflow-hidden shadow-sm sm:rounded-lg">
-                    <div class="relative overflow-x-auto shadow-md sm:rounded-lg">
-                        <table class="w-full text-sm text-left rtl:text-right text-gray-500">
-                            <thead class="text-xs text-gray-700 uppercase bg-gray-50 border-b">
+                <div class="bg-white shadow-sm ring-1 ring-gray-200 sm:rounded-lg overflow-hidden">
+                    <div v-if="products.length" class="overflow-x-auto">
+                        <table class="min-w-full text-sm text-left text-gray-600">
+                            <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
                                 <tr>
-                                    <th scope="col" class="px-6 py-3">
-                                        Product name
-                                    </th>
-                                    <th scope="col" class="px-6 py-3">
-                                        Category
-                                    </th>
-                                    <th scope="col" class="px-6 py-3">
-                                        Price
-                                    </th>
-                                    <th scope="col" class="px-6 py-3">
-                                        Weight
-                                    </th>
-                                    <th scope="col" class="px-6 py-3">
-                                        Action
+                                    <th scope="col" class="px-6 py-3">Product</th>
+                                    <th scope="col" class="px-6 py-3">Category</th>
+                                    <th scope="col" class="px-6 py-3 text-right">Price</th>
+                                    <th scope="col" class="px-6 py-3 text-right">Weight</th>
+                                    <th scope="col" class="px-6 py-3 text-right">
+                                        <span class="sr-only">Actions</span>
                                     </th>
                                 </tr>
                             </thead>
-                            <tbody>
+                            <tbody class="divide-y divide-gray-100">
                                 <tr v-for="product in products" :key="product.id"
-                                    class="bg-white border-b hover:bg-gray-50">
-                                    <th scope="row" class="px-6 py-4 font-medium text-gray-900 whitespace-nowrap">
-                                        {{ product.name }}
+                                    class="hover:bg-gray-50 transition-colors">
+                                    <th scope="row" class="px-6 py-4 font-normal">
+                                        <Link :href="route('products.show', product.id)"
+                                            class="font-medium text-gray-900 hover:text-blue-700 focus:outline-none focus:underline">
+                                            {{ product.name }}
+                                        </Link>
+                                        <div class="text-xs text-gray-500 mt-0.5">{{ product.brand }}</div>
                                     </th>
                                     <td class="px-6 py-4">
-                                        {{ product.category.name }}
+                                        <span
+                                            class="inline-flex items-center rounded-full bg-blue-50 px-2.5 py-0.5 text-xs font-medium text-blue-700 ring-1 ring-inset ring-blue-200 whitespace-nowrap">
+                                            {{ product.category.name }}
+                                        </span>
                                     </td>
-                                    <td class="px-6 py-4">
+                                    <td class="px-6 py-4 text-right font-medium text-gray-900 tabular-nums whitespace-nowrap">
                                         {{ product.price_formatted }}
                                     </td>
-                                    <td class="px-6 py-4">
-                                        {{ product.weight }}
+                                    <td class="px-6 py-4 text-right tabular-nums whitespace-nowrap">
+                                        {{ product.weight }} kg
                                     </td>
-                                    <td class="px-6 py-4 space-x-2">
-                                        <Link :href="route('products.show', product.id)"
-                                            class="font-medium text-gray-600 hover:underline">Show</Link>
-                                        <a href="#" class="font-medium text-blue-600 hover:underline">Edit</a>
-                                        <a href="#" class="font-medium text-red-600 hover:underline">Delete</a>
+                                    <td class="px-6 py-4 text-right whitespace-nowrap">
+                                        <div class="inline-flex items-center gap-1">
+                                            <Link :href="route('products.show', product.id)"
+                                                class="rounded-md px-2.5 py-1.5 text-xs font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-300">
+                                                Show</Link>
+                                            <Link :href="route('products.edit', product.id)"
+                                                class="rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                                                Edit</Link>
+                                            <a href="#"
+                                                class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300">
+                                                Delete</a>
+                                        </div>
                                     </td>
                                 </tr>
                             </tbody>
                         </table>
-                        <nav class="flex items-center flex-column flex-wrap md:flex-row justify-between py-2 px-4"
-                            aria-label="Table navigation">
-                            <span
-                                class="text-sm font-normal text-gray-700 mb-4 md:mb-0 block w-full md:inline md:w-auto">Showing
-                                <span class="font-semibold text-gray-700">1-10</span> of <span
-                                    class="font-semibold text-gray-700">1000</span></span>
-                            <ul class="inline-flex -space-x-px rtl:space-x-reverse text-sm h-8">
-                                <li>
-                                    <a href="#"
-                                        class="flex items-center justify-center px-3 h-8 ms-0 leading-tight text-gray-500 hover:text-gray-700">Previous</a>
-                                </li>
-                                <li>
-                                    <a href="#"
-                                        class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 hover:text-gray-700">1</a>
-                                </li>
-                                <li>
-                                    <a href="#"
-                                        class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 hover:text-gray-700">2</a>
-                                </li>
-                                <li>
-                                    <a href="#" aria-current="page"
-                                        class="flex items-center justify-center px-3 h-8 text-blue-600 hover:text-blue-700">3</a>
-                                </li>
-                                <li>
-                                    <a href="#"
-                                        class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 hover:text-gray-700">4</a>
-                                </li>
-                                <li>
-                                    <a href="#"
-                                        class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 hover:text-gray-700">5</a>
-                                </li>
-                                <li>
-                                    <a href="#"
-                                        class="flex items-center justify-center px-3 h-8 leading-tight text-gray-500 hover:text-gray-700">Next</a>
-                                </li>
-                            </ul>
-                        </nav>
                     </div>
+
+                    <div v-else class="px-6 py-16 text-center">
+                        <svg class="mx-auto h-12 w-12 text-gray-300" xmlns="http://www.w3.org/2000/svg" fill="none"
+                            viewBox="0 0 24 24" stroke-width="1.5" stroke="currentColor" aria-hidden="true">
+                            <path stroke-linecap="round" stroke-linejoin="round"
+                                d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
+                        </svg>
+                        <h3 class="mt-3 text-sm font-semibold text-gray-900">No products yet</h3>
+                        <p class="mt-1 text-sm text-gray-500">Add your first product to see it listed here.</p>
+                        <Link :href="route('products.create')"
+                            class="mt-5 inline-flex items-center px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                            New Product</Link>
+                    </div>
+
+                    <nav v-if="products.length"
+                        class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between border-t border-gray-100 px-6 py-3"
+                        aria-label="Table navigation">
+                        <p class="text-sm text-gray-600">
+                            Showing <span class="font-semibold text-gray-900">1–{{ products.length }}</span>
+                            of <span class="font-semibold text-gray-900">{{ products.length }}</span>
+                        </p>
+                        <div class="inline-flex gap-2">
+                            <span
+                                class="rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-400 cursor-not-allowed"
+                                aria-disabled="true">Previous</span>
+                            <span
+                                class="rounded-md border border-gray-200 px-3 py-1.5 text-sm text-gray-400 cursor-not-allowed"
+                                aria-disabled="true">Next</span>
+                        </div>
+                    </nav>
                 </div>
             </div>
         </div>
