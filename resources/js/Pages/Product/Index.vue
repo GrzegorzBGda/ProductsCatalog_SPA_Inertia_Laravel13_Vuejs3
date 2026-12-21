@@ -1,6 +1,14 @@
 <script setup>
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
-import { Head, Link } from '@inertiajs/vue3';
+import { Head, Link, router } from '@inertiajs/vue3';
+
+const deleteRow = (id) => {
+    if (window.confirm("Are you sure?")) {
+        router.delete(route('products.destroy', id), {
+            preserveScroll: true
+        })
+    }
+}
 
 defineProps({
     products: {
@@ -30,7 +38,8 @@ defineProps({
                         <path
                             d="M10.75 4.75a.75.75 0 0 0-1.5 0v4.5h-4.5a.75.75 0 0 0 0 1.5h4.5v4.5a.75.75 0 0 0 1.5 0v-4.5h4.5a.75.75 0 0 0 0-1.5h-4.5v-4.5Z" />
                     </svg>
-                    New Product</Link>
+                    New Product
+                </Link>
             </div>
         </template>
 
@@ -66,7 +75,8 @@ defineProps({
                                             {{ product.category.name }}
                                         </span>
                                     </td>
-                                    <td class="px-6 py-4 text-right font-medium text-gray-900 tabular-nums whitespace-nowrap">
+                                    <td
+                                        class="px-6 py-4 text-right font-medium text-gray-900 tabular-nums whitespace-nowrap">
                                         {{ product.price_formatted }}
                                     </td>
                                     <td class="px-6 py-4 text-right tabular-nums whitespace-nowrap">
@@ -80,9 +90,8 @@ defineProps({
                                             <Link :href="route('products.edit', product.id)"
                                                 class="rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300">
                                                 Edit</Link>
-                                            <a href="#"
-                                                class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-600 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300">
-                                                Delete</a>
+                                            <a href="#" class="font-medium text-red-600 hover:underline"
+                                                @click.prevent="deleteRow(product.id)">Delete</a>
                                         </div>
                                     </td>
                                 </tr>
