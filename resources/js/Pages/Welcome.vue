@@ -40,10 +40,6 @@ const features = [
 
                 <nav v-if="canLogin" class="flex items-center gap-2 sm:gap-3">
                     <template v-if="$page.props.auth.user">
-                        <Link :href="route('dashboard')"
-                            class="rounded-lg px-3 py-2 text-sm font-medium text-gray-700 hover:bg-gray-100 focus:outline-none focus:ring-2 focus:ring-blue-300">
-                            Dashboard
-                        </Link>
                         <Link :href="route('products.index')"
                             class="inline-flex items-center rounded-lg bg-blue-700 px-3.5 py-2 text-sm font-medium text-white hover:bg-blue-800 focus:outline-none focus:ring-4 focus:ring-blue-300">
                             Manage products
@@ -76,7 +72,7 @@ const features = [
                             Open your product list to add, edit, or remove items.
                         </template>
                         <template v-else>
-                            Sign in to manage the catalog from a simple dashboard.
+                            Sign in to manage the catalog from your product list.
                         </template>
                     </p>
 
