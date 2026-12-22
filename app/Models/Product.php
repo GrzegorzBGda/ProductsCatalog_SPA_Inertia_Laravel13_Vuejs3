@@ -25,8 +25,8 @@ class Product extends Model
     protected function price(): Attribute
     {
         return Attribute::make(
-            set: fn(int $value) => $value * 100,
-            get: fn(int $value) => $value / 100
+            set: fn (int|float|string $value) => (int) round(((float) $value) * 100),
+            get: fn (int $value) => $value / 100
         );
     }
 }
