@@ -13,8 +13,12 @@ defineProps({
 })
 
 const changePerPage = (event) => {
+    const params = Object.fromEntries(new URLSearchParams(window.location.search));
+
     router.get(route(route().current()), {
+        ...params,
         per_page: event.target.value,
+        page: 1,
     }, {
         preserveScroll: true,
         preserveState: true,

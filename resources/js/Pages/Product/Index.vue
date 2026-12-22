@@ -2,6 +2,7 @@
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue';
 import Pagination from '@/Components/Pagination.vue';
 import { Head, Link, router } from '@inertiajs/vue3';
+import { computed, onUnmounted, ref, watch } from 'vue';
 
 const deleteRow = (id) => {
     if (window.confirm("Are you sure?")) {
@@ -11,12 +12,51 @@ const deleteRow = (id) => {
     }
 }
 
-defineProps({
+const props = defineProps({
     products: {
         type: Object,
         required: true
+    },
+    filters: {
+        type: Object,
+        default: () => ({
+            search: ''
+        })
     }
 })
+
+const search = ref(props.filters.search ?? '');
+const hasSearch = computed(() => (props.filters.search ?? '').length > 0);
+
+let searchTimeout;
+
+const submitSearch = (value) => {
+    router.get(route('products.index'), {
+        search: value || undefined,
+        per_page: props.products.meta.per_page,
+    }, {
+        preserveState: true,
+        preserveScroll: true,
+        replace: true,
+    })
+}
+
+watch(search, (value) => {
+    clearTimeout(searchTimeout);
+    searchTimeout = setTimeout(() => submitSearch(value.trim()), 300);
+})
+
+watch(() => props.filters.search, (value) => {
+    if ((value ?? '') !== search.value.trim()) {
+        search.value = value ?? '';
+    }
+})
+
+const clearSearch = () => {
+    search.value = '';
+}
+
+onUnmounted(() => clearTimeout(searchTimeout));
 </script>
 
 <template>
@@ -47,6 +87,25 @@ defineProps({
         <div class="py-6 sm:py-12">
             <div class="max-w-7xl mx-auto sm:px-6 lg:px-8">
                 <div class="bg-white shadow-sm ring-1 ring-gray-200 sm:rounded-lg overflow-hidden">
+                    <div class="border-b border-gray-100 px-4 py-3 sm:px-6">
+                        <label class="sr-only" for="product-search">Search products</label>
+                        <div class="relative">
+                            <svg class="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-gray-400"
+                                xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24" stroke-width="1.5"
+                                stroke="currentColor" aria-hidden="true">
+                                <path stroke-linecap="round" stroke-linejoin="round"
+                                    d="m21 21-4.35-4.35M17 10.5a6.5 6.5 0 1 1-13 0 6.5 6.5 0 0 1 13 0Z" />
+                            </svg>
+                            <input id="product-search" v-model="search" type="search"
+                                placeholder="Search by name, brand, or category"
+                                class="w-full rounded-lg border-gray-300 py-2.5 pl-10 pr-10 text-sm text-gray-900 shadow-sm placeholder:text-gray-400 focus:border-blue-500 focus:ring-blue-500">
+                            <button v-if="search" type="button" @click="clearSearch"
+                                class="absolute right-2 top-1/2 -translate-y-1/2 rounded-md px-2 py-1 text-xs font-medium text-gray-500 hover:bg-gray-100 hover:text-gray-700 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                                Clear
+                            </button>
+                        </div>
+                    </div>
+
                     <div v-if="products.data.length">
                         <ul class="divide-y divide-gray-100 md:hidden">
                             <li v-for="(product, index) in products.data" :key="product.id" class="px-4 py-4">
@@ -136,7 +195,8 @@ defineProps({
                                                 <Link :href="route('products.edit', product.id)"
                                                     class="rounded-md px-2.5 py-1.5 text-xs font-medium text-blue-700 hover:bg-blue-50 focus:outline-none focus:ring-2 focus:ring-blue-300">
                                                     Edit</Link>
-                                                <a href="#" class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300"
+                                                <a href="#"
+                                                    class="rounded-md px-2.5 py-1.5 text-xs font-medium text-red-700 hover:bg-red-50 focus:outline-none focus:ring-2 focus:ring-red-300"
                                                     @click.prevent="deleteRow(product.id)">Delete</a>
                                             </div>
                                         </td>
@@ -152,11 +212,21 @@ defineProps({
                             <path stroke-linecap="round" stroke-linejoin="round"
                                 d="m20.25 7.5-.625 10.632a2.25 2.25 0 0 1-2.247 2.118H6.622a2.25 2.25 0 0 1-2.247-2.118L3.75 7.5M10 11.25h4M3.375 7.5h17.25c.621 0 1.125-.504 1.125-1.125v-1.5c0-.621-.504-1.125-1.125-1.125H3.375c-.621 0-1.125.504-1.125 1.125v1.5c0 .621.504 1.125 1.125 1.125Z" />
                         </svg>
-                        <h3 class="mt-3 text-sm font-semibold text-gray-900">No products yet</h3>
-                        <p class="mt-1 text-sm text-gray-500">Add your first product to see it listed here.</p>
-                        <Link :href="route('products.create')"
-                            class="mt-5 inline-flex items-center px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
-                            New Product</Link>
+                        <template v-if="hasSearch">
+                            <h3 class="mt-3 text-sm font-semibold text-gray-900">No matching products</h3>
+                            <p class="mt-1 text-sm text-gray-500">Try a different name, brand, or category.</p>
+                            <button type="button" @click="clearSearch"
+                                class="mt-5 inline-flex items-center px-4 py-2.5 text-sm font-medium text-gray-800 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 focus:ring-4 focus:outline-none focus:ring-gray-200">
+                                Clear search
+                            </button>
+                        </template>
+                        <template v-else>
+                            <h3 class="mt-3 text-sm font-semibold text-gray-900">No products yet</h3>
+                            <p class="mt-1 text-sm text-gray-500">Add your first product to see it listed here.</p>
+                            <Link :href="route('products.create')"
+                                class="mt-5 inline-flex items-center px-4 py-2.5 text-sm font-medium text-white bg-blue-700 rounded-lg hover:bg-blue-800 focus:ring-4 focus:outline-none focus:ring-blue-300">
+                                New Product</Link>
+                        </template>
                     </div>
 
                     <Pagination v-if="products.data.length" :meta="products.meta" />

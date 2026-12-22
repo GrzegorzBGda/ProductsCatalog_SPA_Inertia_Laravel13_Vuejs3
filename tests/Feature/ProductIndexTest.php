@@ -73,4 +73,70 @@ class ProductIndexTest extends TestCase
                 ->where('products.meta.per_page', 10)
             );
     }
+
+    public function test_products_can_be_searched_by_name_brand_or_category(): void
+    {
+        $user = User::factory()->create();
+        $electronics = Category::factory()->create(['name' => 'Electronics']);
+        $kitchen = Category::factory()->create(['name' => 'Kitchen']);
+
+        Product::factory()->for($user)->create([
+            'category_id' => $electronics->id,
+            'name' => 'Wireless headphones',
+            'brand' => 'North Audio',
+        ]);
+        Product::factory()->for($user)->create([
+            'category_id' => $kitchen->id,
+            'name' => 'Ceramic mug set',
+            'brand' => 'Home Form',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['search' => 'headphones']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('Product/Index', false)
+                ->has('products.data', 1)
+                ->where('products.data.0.name', 'Wireless headphones')
+                ->where('filters.search', 'headphones')
+            );
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['search' => 'Home Form']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('products.data', 1)
+                ->where('products.data.0.brand', 'Home Form')
+            );
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['search' => 'Kitchen']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('products.data', 1)
+                ->where('products.data.0.category.name', 'Kitchen')
+            );
+    }
+
+    public function test_search_does_not_include_other_users_products(): void
+    {
+        $user = User::factory()->create();
+        $otherUser = User::factory()->create();
+        $category = Category::factory()->create(['name' => 'Electronics']);
+
+        Product::factory()->for($user)->create([
+            'category_id' => $category->id,
+            'name' => 'Visible headphones',
+            'brand' => 'North Audio',
+        ]);
+        Product::factory()->for($otherUser)->create([
+            'category_id' => $category->id,
+            'name' => 'Hidden headphones',
+            'brand' => 'North Audio',
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['search' => 'headphones']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('products.data', 1)
+                ->where('products.data.0.name', 'Visible headphones')
+            );
+    }
 }

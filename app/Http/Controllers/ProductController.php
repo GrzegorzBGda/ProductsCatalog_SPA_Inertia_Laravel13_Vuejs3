@@ -21,10 +21,31 @@ class ProductController extends Controller
             $perPage = 10;
         }
 
-        $products = request()->user()->products()->with('category')->latest()->paginate($perPage)->withQueryString();
+        $search = trim((string) request('search', ''));
+
+        $products = request()->user()
+            ->products()
+            ->with('category')
+            ->when($search !== '', function ($query) use ($search) {
+                $term = '%' . addcslashes($search, '%_\\') . '%';
+
+                $query->where(function ($query) use ($term) {
+                    $query->where('name', 'like', $term)
+                        ->orWhere('brand', 'like', $term)
+                        ->orWhereHas('category', function ($query) use ($term) {
+                            $query->where('name', 'like', $term);
+                        });
+                });
+            })
+            ->latest()
+            ->paginate($perPage)
+            ->withQueryString();
 
         return inertia('Product/Index', [
             'products' => ProductResource::collection($products),
+            'filters'  => [
+                'search' => $search,
+            ],
         ]);
     }
 
