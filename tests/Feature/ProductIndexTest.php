@@ -139,4 +139,126 @@ class ProductIndexTest extends TestCase
                 ->where('products.data.0.name', 'Visible headphones')
             );
     }
+
+    public function test_products_can_be_sorted_by_each_column(): void
+    {
+        $user = User::factory()->create();
+        $alpha = Category::factory()->create(['name' => 'Alpha']);
+        $zeta = Category::factory()->create(['name' => 'Zeta']);
+
+        $first = Product::factory()->for($user)->create([
+            'category_id' => $zeta->id,
+            'name' => 'Zulu item',
+            'brand' => 'Brand Z',
+            'price' => 30,
+            'weight' => 9,
+        ]);
+        $second = Product::factory()->for($user)->create([
+            'category_id' => $alpha->id,
+            'name' => 'Alpha item',
+            'brand' => 'Brand A',
+            'price' => 10,
+            'weight' => 2,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['sort' => 'id', 'direction' => 'asc']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('products.data.0.id', $first->id)
+                ->where('products.data.1.id', $second->id)
+                ->where('filters.sort', 'id')
+                ->where('filters.direction', 'asc')
+            );
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['sort' => 'name', 'direction' => 'asc']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('products.data.0.name', 'Alpha item')
+                ->where('products.data.1.name', 'Zulu item')
+            );
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['sort' => 'category', 'direction' => 'asc']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('products.data.0.category.name', 'Alpha')
+                ->where('products.data.1.category.name', 'Zeta')
+            );
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['sort' => 'price', 'direction' => 'desc']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('products.data.0.name', 'Zulu item')
+                ->where('products.data.1.name', 'Alpha item')
+            );
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['sort' => 'weight', 'direction' => 'asc']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('products.data.0.name', 'Alpha item')
+                ->where('products.data.1.name', 'Zulu item')
+            );
+    }
+
+    public function test_search_and_sort_can_be_combined(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create(['name' => 'Electronics']);
+
+        Product::factory()->for($user)->create([
+            'category_id' => $category->id,
+            'name' => 'Zulu headphones',
+            'brand' => 'North Audio',
+            'price' => 40,
+        ]);
+        Product::factory()->for($user)->create([
+            'category_id' => $category->id,
+            'name' => 'Alpha headphones',
+            'brand' => 'North Audio',
+            'price' => 20,
+        ]);
+        Product::factory()->for($user)->create([
+            'category_id' => $category->id,
+            'name' => 'Ceramic mug',
+            'brand' => 'Home Form',
+            'price' => 10,
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('products.index', [
+                'search' => 'headphones',
+                'sort' => 'name',
+                'direction' => 'asc',
+            ]))
+            ->assertInertia(fn (Assert $page) => $page
+                ->has('products.data', 2)
+                ->where('products.data.0.name', 'Alpha headphones')
+                ->where('products.data.1.name', 'Zulu headphones')
+                ->where('filters.search', 'headphones')
+                ->where('filters.sort', 'name')
+                ->where('filters.direction', 'asc')
+            );
+    }
+
+    public function test_invalid_sort_falls_back_to_latest(): void
+    {
+        $user = User::factory()->create();
+        $category = Category::factory()->create();
+        Product::factory()->for($user)->create([
+            'category_id' => $category->id,
+            'name' => 'Older product',
+            'created_at' => now()->subMinute(),
+        ]);
+        Product::factory()->for($user)->create([
+            'category_id' => $category->id,
+            'name' => 'Newer product',
+            'created_at' => now(),
+        ]);
+
+        $this->actingAs($user)
+            ->get(route('products.index', ['sort' => 'drop-table']))
+            ->assertInertia(fn (Assert $page) => $page
+                ->where('products.data.0.name', 'Newer product')
+                ->where('filters.sort', '')
+            );
+    }
 }

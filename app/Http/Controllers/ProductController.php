@@ -22,6 +22,14 @@ class ProductController extends Controller
         }
 
         $search = trim((string) request('search', ''));
+        $sort = (string) request('sort', '');
+        $direction = request('direction') === 'desc' ? 'desc' : 'asc';
+
+        $sortable = ['id', 'name', 'category', 'price', 'weight'];
+
+        if (! in_array($sort, $sortable, true)) {
+            $sort = '';
+        }
 
         $products = request()->user()
             ->products()
@@ -37,14 +45,29 @@ class ProductController extends Controller
                         });
                 });
             })
-            ->latest()
+            ->when($sort === 'category', function ($query) use ($direction) {
+                $query->orderBy(
+                    Category::select('name')
+                        ->whereColumn('categories.id', 'products.category_id')
+                        ->limit(1),
+                    $direction
+                );
+            })
+            ->when($sort !== '' && $sort !== 'category', function ($query) use ($sort, $direction) {
+                $query->orderBy($sort, $direction);
+            })
+            ->when($sort === '', function ($query) {
+                $query->latest();
+            })
             ->paginate($perPage)
             ->withQueryString();
 
         return inertia('Product/Index', [
             'products' => ProductResource::collection($products),
             'filters'  => [
-                'search' => $search,
+                'search'    => $search,
+                'sort'      => $sort,
+                'direction' => $sort !== '' ? $direction : '',
             ],
         ]);
     }

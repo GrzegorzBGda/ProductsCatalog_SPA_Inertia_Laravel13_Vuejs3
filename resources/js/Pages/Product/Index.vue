@@ -20,25 +20,84 @@ const props = defineProps({
     filters: {
         type: Object,
         default: () => ({
-            search: ''
+            search: '',
+            sort: '',
+            direction: ''
         })
     }
 })
 
 const search = ref(props.filters.search ?? '');
 const hasSearch = computed(() => (props.filters.search ?? '').length > 0);
+const sortOptions = [
+    { value: '', label: 'Newest' },
+    { value: 'id', label: '#' },
+    { value: 'name', label: 'Product' },
+    { value: 'category', label: 'Category' },
+    { value: 'price', label: 'Price' },
+    { value: 'weight', label: 'Weight' },
+];
 
 let searchTimeout;
 
-const submitSearch = (value) => {
-    router.get(route('products.index'), {
-        search: value || undefined,
-        per_page: props.products.meta.per_page,
-    }, {
+const listParams = (overrides = {}) => ({
+    search: (overrides.search ?? search.value.trim()) || undefined,
+    per_page: props.products.meta.per_page,
+    sort: (overrides.sort ?? props.filters.sort) || undefined,
+    direction: (overrides.sort ?? props.filters.sort)
+        ? (overrides.direction ?? props.filters.direction ?? 'asc')
+        : undefined,
+    ...overrides.extra,
+})
+
+const visitList = (overrides = {}) => {
+    router.get(route('products.index'), listParams(overrides), {
         preserveState: true,
         preserveScroll: true,
         replace: true,
     })
+}
+
+const submitSearch = (value) => {
+    visitList({ search: value })
+}
+
+const sortBy = (column) => {
+    const direction = props.filters.sort === column && props.filters.direction === 'asc'
+        ? 'desc'
+        : 'asc';
+
+    visitList({
+        sort: column,
+        direction,
+    })
+}
+
+const changeMobileSort = (event) => {
+    const column = event.target.value;
+
+    visitList({
+        sort: column,
+        direction: column ? 'asc' : '',
+    })
+}
+
+const toggleMobileDirection = () => {
+    if (!props.filters.sort) {
+        return;
+    }
+
+    visitList({
+        direction: props.filters.direction === 'asc' ? 'desc' : 'asc',
+    })
+}
+
+const sortIndicator = (column) => {
+    if (props.filters.sort !== column) {
+        return '';
+    }
+
+    return props.filters.direction === 'desc' ? 'desc' : 'asc';
 }
 
 watch(search, (value) => {
@@ -106,6 +165,20 @@ onUnmounted(() => clearTimeout(searchTimeout));
                         </div>
                     </div>
 
+                    <div v-if="products.data.length" class="flex items-center gap-2 border-b border-gray-100 px-4 py-3 md:hidden">
+                        <label class="text-sm text-gray-600" for="product-sort">Sort by</label>
+                        <select id="product-sort" :value="filters.sort" @change="changeMobileSort"
+                            class="min-w-0 flex-1 rounded-md border-gray-300 py-1.5 pl-3 pr-8 text-sm text-gray-900 shadow-sm focus:border-blue-500 focus:ring-blue-500">
+                            <option v-for="option in sortOptions" :key="option.value" :value="option.value">
+                                {{ option.label }}
+                            </option>
+                        </select>
+                        <button v-if="filters.sort" type="button" @click="toggleMobileDirection"
+                            class="rounded-md border border-gray-300 px-3 py-1.5 text-sm font-medium text-gray-700 hover:bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-300">
+                            {{ filters.direction === 'desc' ? 'Desc' : 'Asc' }}
+                        </button>
+                    </div>
+
                     <div v-if="products.data.length">
                         <ul class="divide-y divide-gray-100 md:hidden">
                             <li v-for="(product, index) in products.data" :key="product.id" class="px-4 py-4">
@@ -153,11 +226,46 @@ onUnmounted(() => clearTimeout(searchTimeout));
                             <table class="min-w-full text-sm text-left text-gray-600">
                                 <thead class="bg-gray-50 text-xs font-semibold uppercase tracking-wide text-gray-500">
                                     <tr>
-                                        <th scope="col" class="px-6 py-3" width="5">#</th>
-                                        <th scope="col" class="px-6 py-3">Product</th>
-                                        <th scope="col" class="px-6 py-3">Category</th>
-                                        <th scope="col" class="px-6 py-3 text-right">Price</th>
-                                        <th scope="col" class="px-6 py-3 text-right">Weight</th>
+                                        <th scope="col" class="px-6 py-3" width="5"
+                                            :aria-sort="sortIndicator('id') === 'asc' ? 'ascending' : sortIndicator('id') === 'desc' ? 'descending' : 'none'">
+                                            <button type="button" @click="sortBy('id')"
+                                                class="inline-flex items-center gap-1 hover:text-gray-800 focus:outline-none focus:underline">
+                                                #
+                                                <span v-if="sortIndicator('id')" aria-hidden="true">{{ sortIndicator('id') === 'asc' ? '↑' : '↓' }}</span>
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="px-6 py-3"
+                                            :aria-sort="sortIndicator('name') === 'asc' ? 'ascending' : sortIndicator('name') === 'desc' ? 'descending' : 'none'">
+                                            <button type="button" @click="sortBy('name')"
+                                                class="inline-flex items-center gap-1 hover:text-gray-800 focus:outline-none focus:underline">
+                                                Product
+                                                <span v-if="sortIndicator('name')" aria-hidden="true">{{ sortIndicator('name') === 'asc' ? '↑' : '↓' }}</span>
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="px-6 py-3"
+                                            :aria-sort="sortIndicator('category') === 'asc' ? 'ascending' : sortIndicator('category') === 'desc' ? 'descending' : 'none'">
+                                            <button type="button" @click="sortBy('category')"
+                                                class="inline-flex items-center gap-1 hover:text-gray-800 focus:outline-none focus:underline">
+                                                Category
+                                                <span v-if="sortIndicator('category')" aria-hidden="true">{{ sortIndicator('category') === 'asc' ? '↑' : '↓' }}</span>
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="px-6 py-3 text-right"
+                                            :aria-sort="sortIndicator('price') === 'asc' ? 'ascending' : sortIndicator('price') === 'desc' ? 'descending' : 'none'">
+                                            <button type="button" @click="sortBy('price')"
+                                                class="inline-flex items-center gap-1 hover:text-gray-800 focus:outline-none focus:underline">
+                                                Price
+                                                <span v-if="sortIndicator('price')" aria-hidden="true">{{ sortIndicator('price') === 'asc' ? '↑' : '↓' }}</span>
+                                            </button>
+                                        </th>
+                                        <th scope="col" class="px-6 py-3 text-right"
+                                            :aria-sort="sortIndicator('weight') === 'asc' ? 'ascending' : sortIndicator('weight') === 'desc' ? 'descending' : 'none'">
+                                            <button type="button" @click="sortBy('weight')"
+                                                class="inline-flex items-center gap-1 hover:text-gray-800 focus:outline-none focus:underline">
+                                                Weight
+                                                <span v-if="sortIndicator('weight')" aria-hidden="true">{{ sortIndicator('weight') === 'asc' ? '↑' : '↓' }}</span>
+                                            </button>
+                                        </th>
                                         <th scope="col" class="px-6 py-3 text-right">
                                             <span class="sr-only">Actions</span>
                                         </th>
